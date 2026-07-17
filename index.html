@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Skye — 여행 날씨 비교</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body data-sky="clear-day">
+    <div class="sky" aria-hidden="true">
+      <div class="sky__wash"></div>
+      <div class="sky__glow"></div>
+      <canvas id="particles" class="sky__particles"></canvas>
+    </div>
+
+    <div class="app">
+      <header class="top">
+        <a class="brand" href="./" aria-label="Skye 홈">Skye</a>
+        <div class="top__actions">
+          <button type="button" class="ghost-btn" id="refreshBtn" hidden>새로고침</button>
+          <button type="button" class="ghost-btn" id="settingsBtn" aria-label="API 키 설정">설정</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero">
+          <p class="hero__eyebrow" id="cityCount">0 / 5 도시</p>
+          <h1 class="hero__title">여행 날씨 비교</h1>
+          <p class="hero__lead">
+            현재 날씨와 5일 예보를 분석해 기온·강수·적합도까지 비교합니다. 최대 5개 도시를 등록하세요.
+          </p>
+
+          <form class="search" id="addForm" autocomplete="off">
+            <label class="sr-only" for="cityInput">도시 추가</label>
+            <input
+              id="cityInput"
+              name="city"
+              type="search"
+              placeholder="도시 추가 (예: Seoul, Tokyo)"
+              enterkeyhint="done"
+              required
+            />
+            <button type="submit" class="search__go" id="addBtn">추가</button>
+            <button type="button" class="search__geo" id="geoBtn" title="현재 위치 추가" aria-label="현재 위치 도시 추가">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Z"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+          </form>
+
+          <div class="status-row">
+            <p class="status" id="status" role="status" aria-live="polite">비교할 도시를 추가해 보세요.</p>
+            <div class="loader" id="loader" hidden aria-hidden="true">
+              <span class="loader__spin"></span>
+              <span id="loaderText">불러오는 중…</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="recommend" id="recommendSection" hidden>
+          <p class="recommend__label">이번 여행 추천</p>
+          <h2 class="recommend__city" id="recommendCity"></h2>
+          <p class="recommend__score" id="recommendScore"></p>
+          <ul class="recommend__reasons" id="recommendReasons"></ul>
+        </section>
+
+        <section class="compare" id="compareSection" hidden>
+          <h2 class="section-title">도시별 현황</h2>
+          <p class="section-lead">현재 날씨와 5일 예보 분석 결과</p>
+          <div class="board" id="board" role="list"></div>
+        </section>
+
+        <section class="viz" id="vizSection" hidden>
+          <h2 class="section-title">데이터 비교</h2>
+          <p class="section-lead">평균기온 · 강수확률 · 여행 적합도</p>
+          <div class="viz__grid">
+            <div class="viz__panel">
+              <h3 class="viz__title">평균기온 (°C)</h3>
+              <canvas id="avgTempChart" aria-label="도시별 평균기온 차트"></canvas>
+            </div>
+            <div class="viz__panel">
+              <h3 class="viz__title">평균 강수확률 (%)</h3>
+              <canvas id="popChartCanvas" aria-label="도시별 강수확률 차트"></canvas>
+            </div>
+            <div class="viz__panel viz__panel--wide">
+              <h3 class="viz__title">여행 적합도 점수</h3>
+              <canvas id="scoreChart" aria-label="도시별 여행 적합도 차트"></canvas>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="foot">
+        <p>Powered by OpenWeather · Chart.js · 5일/3시간 예보 기반 분석</p>
+      </footer>
+    </div>
+
+    <dialog class="modal" id="settingsModal">
+      <form method="dialog" id="settingsForm" class="modal__panel">
+        <h2>OpenWeather API 키</h2>
+        <p>
+          <a href="https://home.openweathermap.org/api_keys" target="_blank" rel="noopener noreferrer"
+            >openweathermap.org</a
+          >에서 무료 키를 발급받아 입력하세요. 키는 이 브라우저에만 저장됩니다.
+        </p>
+        <label class="field">
+          <span>API Key</span>
+          <input
+            type="password"
+            id="apiKeyInput"
+            name="apiKey"
+            placeholder="여기에 API 키 붙여넣기"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </label>
+        <div class="modal__actions">
+          <button type="submit" class="primary-btn" value="save">저장</button>
+          <button type="button" class="ghost-btn" id="closeModalBtn">닫기</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
